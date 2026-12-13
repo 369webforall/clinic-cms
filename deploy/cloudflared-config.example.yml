@@ -1,0 +1,12 @@
+# Copy to ~/.cloudflared/config.yml after `cloudflared tunnel create clinic-cms`
+# Docs: https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/
+
+tunnel: YOUR_TUNNEL_ID
+credentials-file: /home/YOUR_USER/.cloudflared/YOUR_TUNNEL_ID.json
+
+ingress:
+  # Public hostname → local Next.js
+  - hostname: clinic.yourdomain.com
+    service: http://127.0.0.1:3000
+  # Catch-all required
+  - service: http_status:404

@@ -43,7 +43,7 @@ export default async function AgentsAdminPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <h2 className="font-semibold text-slate-900">
             Today&apos;s appointments — triage ranking
           </h2>
@@ -52,7 +52,7 @@ export default async function AgentsAdminPage() {
               No appointments today to triage.
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                   <tr>

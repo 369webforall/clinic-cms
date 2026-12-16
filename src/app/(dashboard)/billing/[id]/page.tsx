@@ -69,8 +69,8 @@ export default async function InvoiceDetailPage({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-200 px-4 py-3 font-semibold">
               Line items
             </div>

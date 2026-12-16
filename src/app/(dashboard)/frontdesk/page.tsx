@@ -12,7 +12,8 @@ import { WalkInForm } from "@/components/frontdesk/walk-in-form";
 import { TriagePanel } from "@/components/agents/triage-panel";
 import { BatchSmsButton } from "@/components/frontdesk/sms-reminder-button";
 import { Button } from "@/components/ui/button";
-import { UserPlus, CalendarPlus } from "lucide-react";
+import { MetricCard } from "@/components/dashboard/metric-card";
+import { UserPlus, CalendarPlus, List, ClipboardList, Clock3, Stethoscope } from "lucide-react";
 
 export default async function FrontdeskPage({
   searchParams,
@@ -43,11 +44,12 @@ export default async function FrontdeskPage({
   ).length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Frontdesk</h1>
-          <p className="text-slate-500">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Clinic workspace</p>
+          <h1 className="text-3xl font-bold text-slate-900">Frontdesk</h1>
+          <p className="mt-1 text-slate-600">
             Today&apos;s queue · Registration · Walk-ins
           </p>
         </div>
@@ -64,29 +66,29 @@ export default async function FrontdeskPage({
               Book appointment
             </Button>
           </Link>
+          <Link href="/frontdesk/leads">
+            <Button size="sm" variant="outline">
+              <List className="h-4 w-4" />
+              Website leads
+            </Button>
+          </Link>
           <BatchSmsButton />
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-sm text-slate-500">In queue today</p>
-          <p className="mt-1 text-3xl font-bold text-slate-900">{active.length}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-sm text-slate-500">Waiting / arrived</p>
-          <p className="mt-1 text-3xl font-bold text-amber-700">{waiting}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-sm text-slate-500">Doctors on roster</p>
-          <p className="mt-1 text-3xl font-bold text-slate-900">{doctors.length}</p>
-        </div>
+        <MetricCard label="In queue today" value={active.length} icon={ClipboardList} />
+        <MetricCard label="Waiting / arrived" value={waiting} icon={Clock3} tone="amber" />
+        <MetricCard label="Doctors on roster" value={doctors.length} icon={Stethoscope} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <RequestInbox requests={requests} />
-          <h2 className="font-semibold text-slate-900">Live queue</h2>
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-slate-900">Live queue</h2>
+            <p className="text-sm text-slate-500">Today&apos;s appointments and walk-ins</p>
+          </div>
           <QueueBoard items={queue} />
         </div>
 

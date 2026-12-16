@@ -16,6 +16,7 @@ Paperless clinic for **Orthopedic + GP** — Phases 1–6 + integrations.
 | URL | Module |
 |-----|--------|
 | `/frontdesk` | Queue, SMS, triage |
+| `/frontdesk/leads` | Consented website leads (front desk, nurses, administrators) |
 | `/doctor` | Doctor workspace and patient-history search |
 | `/doctor/patients/[id]` | Paginated patient visits and appointments |
 | `/lab` | Laboratory |
@@ -100,6 +101,22 @@ long, random `PUBLIC_APPOINTMENT_API_KEY` in both applications. Configure
 `CMS_PUBLIC_API_URL` in the website with the CMS origin. Requests appear in
 the frontdesk **Website appointment requests** list and must be assigned a
 doctor and available time before they enter the live queue.
+
+## Website leads
+
+Set `MARKETING_DATABASE_URL` to the same PostgreSQL database used by the website
+for leads, preferably using a database account with only `SELECT` on `leads`.
+Apply the website's `database/marketing/001-create-leads.sql` before use.
+Front-desk staff, nurses, and administrators can open **Website leads** from
+the front desk. This read-only list includes callback and consented booking
+follow-up leads, not appointment requests or chat transcripts. Refresh the page
+for new leads; no follow-up status is recorded.
+
+For local Docker hosting, see the website repository's local hosting
+instructions. The CMS uses its existing `.env` and database; schema changes and
+seed data are never applied automatically. If the CMS database is on the Docker
+host, use `host.docker.internal` instead of `localhost` in its `DATABASE_URL`.
+Keep the CMS and marketing databases separate and use test data for local previews.
 
 The public website chat also uses these key-protected endpoints:
 

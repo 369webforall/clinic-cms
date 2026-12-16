@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/auth-session.test.ts src/lib/appointments/status.test.ts src/lib/appointments/schedule.test.ts src/lib/appointments/online-scheduling.test.mjs src/lib/validations/doctors.test.ts src/lib/validations/pharmacy.test.ts src/lib/audit.test.ts src/lib/sms.test.ts",
+    "test": "tsx --test src/lib/auth-session.test.ts src/lib/appointments/status.test.ts src/lib/appointments/schedule.test.ts src/lib/appointments/online-scheduling.test.mjs src/lib/validations/doctors.test.ts src/lib/validations/pharmacy.test.ts src/lib/audit.test.ts src/lib/sms.test.ts src/lib/leads.test.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",

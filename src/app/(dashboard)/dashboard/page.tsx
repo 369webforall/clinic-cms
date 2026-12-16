@@ -53,20 +53,11 @@ export default async function DashboardPage() {
 
       {canFrontdesk && (
         <div>
-          <Link href="/dashboard/frontdesk">
+          <Link href="/frontdesk">
             <Button>Open Frontdesk</Button>
           </Link>
         </div>
       )}
-
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
-        <p className="font-semibold text-slate-900">Progress</p>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>Phase 1 — Auth &amp; foundation ✅</li>
-          <li>Phase 2 — Frontdesk (patients, appointments, queue) ✅</li>
-          <li>Phase 3 — Doctor workspace (next)</li>
-        </ul>
-      </div>
     </div>
   );
 }

@@ -39,7 +39,7 @@ export default async function InventoryPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="min-w-0 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
               <tr>

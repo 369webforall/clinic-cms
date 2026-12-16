@@ -16,6 +16,8 @@ import { NotificationInbox } from "@/components/doctor/notification-inbox";
 import { formatDateTime } from "@/lib/utils";
 import { searchDoctorPatients } from "@/server/actions/patients";
 import { Button } from "@/components/ui/button";
+import { MetricCard } from "@/components/dashboard/metric-card";
+import { ClipboardList, Clock3 } from "lucide-react";
 
 export default async function DoctorPage({
   searchParams,
@@ -51,23 +53,16 @@ export default async function DoctorPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Doctor workspace</h1>
-        <p className="text-slate-500">
+        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Clinical workspace</p>
+        <h1 className="text-3xl font-bold text-slate-900">Doctor workspace</h1>
+        <p className="mt-1 text-slate-600">
           Your queue · Start consult · SOAP &amp; ortho notes
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-sm text-slate-500">Waiting for you</p>
-          <p className="mt-1 text-3xl font-bold text-slate-900">{queue.length}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-sm text-slate-500">Open encounters</p>
-          <p className="mt-1 text-3xl font-bold text-slate-900">
-            {openEncounters.length}
-          </p>
-        </div>
+        <MetricCard label="Waiting for you" value={queue.length} icon={Clock3} tone="amber" />
+        <MetricCard label="Open encounters" value={openEncounters.length} icon={ClipboardList} />
       </div>
 
       <NotificationInbox items={notifications} />

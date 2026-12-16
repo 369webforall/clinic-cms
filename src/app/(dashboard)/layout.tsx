@@ -1,62 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/lib/auth";
-import {
-  Users,
-  Stethoscope,
-  FlaskConical,
-  Pill,
-  CreditCard,
-  Bot,
-  LogOut,
-  KeyRound,
-  UsersRound,
-} from "lucide-react";
-
-const navItems = [
-  {
-    href: "/frontdesk",
-    label: "Frontdesk",
-    icon: Users,
-    roles: ["ADMIN", "FRONTDESK", "NURSE"],
-  },
-  {
-    href: "/doctor",
-    label: "Doctor",
-    icon: Stethoscope,
-    roles: ["ADMIN", "DOCTOR"],
-  },
-  {
-    href: "/lab",
-    label: "Lab",
-    icon: FlaskConical,
-    roles: ["ADMIN", "LAB_TECH", "DOCTOR"],
-  },
-  {
-    href: "/pharmacy",
-    label: "Pharmacy",
-    icon: Pill,
-    roles: ["ADMIN", "PHARMACIST", "DOCTOR"],
-  },
-  {
-    href: "/billing",
-    label: "Billing",
-    icon: CreditCard,
-    roles: ["ADMIN", "FRONTDESK"],
-  },
-  {
-    href: "/admin/agents",
-    label: "AI Agents",
-    icon: Bot,
-    roles: ["ADMIN", "DOCTOR", "FRONTDESK"],
-  },
-  {
-    href: "/admin/doctors",
-    label: "Doctors",
-    icon: UsersRound,
-    roles: ["ADMIN"],
-  },
-];
+import { DashboardNavigation } from "@/components/dashboard/navigation";
+import { Activity, KeyRound, LogOut } from "lucide-react";
 
 export default async function AppLayout({
   children,
@@ -68,7 +14,6 @@ export default async function AppLayout({
 
   const { user } = session;
   const initials = `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase();
-  const visibleNav = navItems.filter((item) => item.roles.includes(user.role));
   const home =
     user.role === "DOCTOR"
       ? "/doctor"
@@ -81,62 +26,52 @@ export default async function AppLayout({
             : "/frontdesk";
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="flex w-56 flex-col border-r border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-4 py-4">
-          <Link href={home} className="font-bold text-slate-900">
-            Clinic CMS
-          </Link>
-          <p className="text-xs text-slate-500">Phase 6 · Agentic AI</p>
+    <div className="min-h-screen bg-slate-50 md:flex">
+      <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:text-slate-900">
+        Skip to content
+      </a>
+      <aside className="flex w-full shrink-0 flex-col bg-[#103d3c] text-white md:sticky md:top-0 md:h-screen md:w-60 md:overflow-y-auto">
+        <div className="flex items-center gap-3 px-5 py-5 md:px-4 md:py-6">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#c4e7df] text-[#104c4a]">
+            <Activity className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <Link href={home} className="font-bold tracking-tight text-white">Clinic CMS</Link>
+            <p className="text-xs text-[#b8d7d1]">Care, connected.</p>
+          </div>
         </div>
-        <nav className="flex-1 space-y-1 p-3">
-          {visibleNav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="border-t border-slate-200 p-3">
-          <Link
-            href="/account/password"
-            className="mb-2 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-600 hover:bg-slate-100"
-          >
-            <KeyRound className="h-4 w-4" />
-            Change password
-          </Link>
-          <div className="mb-2 flex items-center gap-2 px-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+        <DashboardNavigation role={user.role} />
+        <div className="border-t border-white/15 p-3">
+          <div className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#c4e7df] text-xs font-bold text-[#104c4a]">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-slate-900">
-                {user.firstName} {user.lastName}
-              </p>
-              <p className="truncate text-xs text-slate-500">{user.role}</p>
+              <p className="truncate text-sm font-semibold text-white">{user.firstName} {user.lastName}</p>
+              <p className="text-xs text-[#c2ded8]">{user.role.replaceAll("_", " ")}</p>
             </div>
           </div>
-          <form
-            action={async () => {
-              "use server";
-              await signOut({ redirectTo: "/login" });
-            }}
-          >
-            <button
-              type="submit"
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
+          <div className="mt-2 flex gap-1 md:flex-col">
+            <Link href="/account/password" className="flex flex-1 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#d7eae7] hover:bg-white/10 hover:text-white">
+              <KeyRound className="h-4 w-4" aria-hidden="true" /> Change password
+            </Link>
+            <form
+              className="flex-1"
+              action={async () => {
+                "use server";
+                await signOut({ redirectTo: "/login" });
+              }}
             >
-              <LogOut className="h-4 w-4" />
-              Sign out
-            </button>
-          </form>
+              <button type="submit" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#d7eae7] hover:bg-white/10 hover:text-white">
+                <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
-      <main className="flex-1 overflow-auto p-6">{children}</main>
+      <main id="workspace-content" className="workspace min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
+        <div className="mx-auto max-w-[1440px]">{children}</div>
+      </main>
     </div>
   );
 }

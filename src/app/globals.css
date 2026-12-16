@@ -1,16 +1,57 @@
 @import "tailwindcss";
 
+@theme {
+  --color-slate-50: #f3f8f7;
+  --color-slate-100: #e6f0ee;
+  --color-slate-200: #d3e2df;
+  --color-slate-300: #b6ceca;
+  --color-slate-400: #829e9b;
+  --color-slate-500: #587471;
+  --color-slate-600: #415e5b;
+  --color-slate-700: #304d4b;
+  --color-slate-800: #203c3b;
+  --color-slate-900: #102e2e;
+  --color-slate-950: #092020;
+  --color-blue-50: #effaf8;
+  --color-blue-100: #d5efeb;
+  --color-blue-200: #b3dfd8;
+  --color-blue-300: #81c9bf;
+  --color-blue-400: #4aafa2;
+  --color-blue-500: #26877f;
+  --color-blue-600: #106f69;
+  --color-blue-700: #0c5d59;
+  --color-blue-800: #104c4a;
+  --color-blue-900: #123e3e;
+  --color-blue-950: #092b2b;
+}
+
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f3f8f7;
+  --foreground: #102e2e;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
+.workspace h1 {
+  letter-spacing: -0.035em;
+}
+
+.workspace :where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #147d75;
+  outline-offset: 3px;
+}
+
+.workspace :where(table) {
+  border-collapse: collapse;
+}
+
+.workspace :where(th) {
+  font-weight: 600;
+}
 
 @media print {
   .no-print {

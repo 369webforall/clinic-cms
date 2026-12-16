@@ -42,6 +42,25 @@ pnpm db:seed
 pnpm dev
 ```
 
+**Warning:** `pnpm db:seed` deletes existing users and clinic data. Use it only
+with a disposable development database, never on a database containing real data.
+
+### Vercel login
+
+Login accounts are stored in the database identified by `DATABASE_URL`. To use
+the same accounts on localhost and Vercel, configure Vercel's `DATABASE_URL` to
+point to the same accessible database and schema as the local application.
+Do not use a `localhost` database URL on Vercel.
+
+Set a strong `AUTH_SECRET` in Vercel. If `AUTH_URL` is set, ensure it uses the
+deployed HTTPS URL rather than localhost. Apply the settings to the appropriate
+Vercel environment and redeploy. Existing local account credentials will then
+work on Vercel, provided the accounts are active.
+
+The demo accounts below use publicly known passwords and must not be used for
+real clinic data. Change their passwords or deactivate them before making the
+application publicly accessible.
+
 ## Development checks
 
 ```bash

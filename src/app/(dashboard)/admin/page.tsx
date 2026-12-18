@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Bot, Stethoscope } from "lucide-react";
+import { ArrowUpRight, Bot, ClipboardList, Stethoscope } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { OnlineSchedulingControl } from "@/components/admin/online-scheduling-control";
 
@@ -52,6 +52,21 @@ export default async function AdminPage() {
           <h3 className="mt-4 font-semibold text-slate-900">Agentic AI console</h3>
           <p className="mt-1 text-sm text-slate-500">
             Triage today&apos;s queue, run coding &amp; CDS demos
+          </p>
+        </Link>
+        <Link
+          href="/admin/activity"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-blue-400 hover:shadow-md"
+        >
+          <div className="flex items-start justify-between">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <ArrowUpRight className="h-4 w-4 text-slate-400 transition group-hover:text-blue-700" aria-hidden="true" />
+          </div>
+          <h3 className="mt-4 font-semibold text-slate-900">Activity log</h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Review recorded staff actions and changes
           </p>
         </Link>
         </div>

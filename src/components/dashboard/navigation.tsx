@@ -7,6 +7,7 @@ import type { Role } from "@prisma/client";
 import {
   Bot,
   ChevronDown,
+  ClipboardList,
   CreditCard,
   FlaskConical,
   LayoutDashboard,
@@ -25,6 +26,7 @@ const items = [
   { href: "/billing", label: "Billing", icon: CreditCard, roles: ["ADMIN", "FRONTDESK"] },
   { href: "/admin/agents", label: "AI Agents", icon: Bot, roles: ["ADMIN", "DOCTOR", "FRONTDESK"] },
   { href: "/admin/doctors", label: "Doctors", icon: UsersRound, roles: ["ADMIN"] },
+  { href: "/admin/activity", label: "Activity log", icon: ClipboardList, roles: ["ADMIN"] },
 ];
 
 export function DashboardNavigation({ role }: { role: Role }) {

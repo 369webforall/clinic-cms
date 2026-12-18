@@ -5,6 +5,9 @@ Paperless clinic for **Orthopedic + GP** — Phases 1–6 + integrations.
 ## Features
 
 - Frontdesk, Doctor SOAP/ortho, Lab, Pharmacy, Billing, Agentic AI
+- Doctor prescriptions support inventory medicine search, free-text entries, and reusable prescriber-specific templates
+- Optional plain-language prescription shortcuts append editable instructions; clinicians must review them for suitability and conflicts
+- Pharmacy staff search and explicitly match unlinked prescriptions to inventory before dispensing
 - Doctor patient-history search by name or MRN, with paginated visit and appointment history
 - Before-and-after clinical edit snapshots in the audit log
 - **Print / PDF** — invoices, prescriptions, lab reports
@@ -68,6 +71,13 @@ pnpm lint
 pnpm exec tsc --noEmit
 pnpm test
 ```
+
+Medicine catalog search caches only active item names, generic names, units, and
+IDs, with revalidation after 60 seconds. Catalog creation invalidates the cache. Any future
+catalog edit or deactivation must also invalidate the `medicine-catalog` tag.
+Patient records and live stock are not included in cached results; prescribing
+and dispensing check the current item and stock again. Search terms form part
+of the cache key, so enter medicine names, not patient information.
 
 ## Appointment schedule
 

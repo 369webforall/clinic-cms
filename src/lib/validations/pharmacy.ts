@@ -1,8 +1,7 @@
 import { z } from "zod";
 
-export const prescriptionSchema = z.object({
-  encounterId: z.string().min(1),
-  patientId: z.string().min(1),
+const prescriptionDetailsSchema = z.object({
+  inventoryItemId: z.string().optional().or(z.literal("")),
   medication: z.string().min(1).max(200),
   dosage: z.string().min(1).max(100),
   frequency: z.string().min(1).max(100),
@@ -11,7 +10,16 @@ export const prescriptionSchema = z.object({
   instructions: z.string().max(500).optional().or(z.literal("")),
 });
 
+export const prescriptionSchema = prescriptionDetailsSchema.extend({
+  encounterId: z.string().min(1),
+  patientId: z.string().min(1),
+});
+
 export type PrescriptionInput = z.infer<typeof prescriptionSchema>;
+
+export const prescriptionTemplateSchema = prescriptionDetailsSchema.extend({
+  name: z.string().trim().min(1, "Template name is required").max(80),
+});
 
 export const inventoryItemSchema = z.object({
   name: z.string().min(1).max(200),

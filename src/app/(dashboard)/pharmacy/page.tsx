@@ -13,6 +13,7 @@ export default async function PharmacyPage() {
     redirect("/frontdesk");
   }
 
+  const canDispense = ["ADMIN", "PHARMACIST"].includes(session.user.role);
   const queue = await getPharmacyQueue();
 
   return (
@@ -37,7 +38,7 @@ export default async function PharmacyPage() {
       </div>
       <DispenseQueue
         items={queue}
-        canDispense={["ADMIN", "PHARMACIST"].includes(session.user.role)}
+        canDispense={canDispense}
       />
     </div>
   );

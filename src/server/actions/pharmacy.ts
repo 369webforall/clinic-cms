@@ -1,12 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { auditChange } from "@/lib/audit";
 import {
   prescriptionSchema,
+  prescriptionTemplateSchema,
   inventoryItemSchema,
   inventoryBatchSchema,
 } from "@/lib/validations/pharmacy";
@@ -14,6 +15,169 @@ import {
 export type ActionResult<T = unknown> =
   | { success: true; data: T }
   | { success: false; error: string };
+
+const searchMedicineCatalog = unstable_cache(
+  async (term: string) =>
+    prisma.inventoryItem.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { name: { contains: term, mode: "insensitive" } },
+          { genericName: { contains: term, mode: "insensitive" } },
+        ],
+      },
+      select: { id: true, name: true, genericName: true, unit: true },
+      orderBy: { name: "asc" },
+      take: 20,
+    }),
+  ["medicine-catalog-search"],
+  { revalidate: 60, tags: ["medicine-catalog"] }
+);
+
+export async function searchInventoryMedicines(
+  query: string,
+  encounterId?: string
+) {
+  const session = await auth();
+  if (
+    !session?.user ||
+    !["ADMIN", "DOCTOR", "PHARMACIST"].includes(session.user.role)
+  ) {
+    throw new Error("Not allowed to search the medicine catalog");
+  }
+
+  if (session.user.role === "DOCTOR") {
+    if (!encounterId) throw new Error("An encounter is required to search medicines");
+    const encounter = await prisma.encounter.findFirst({
+      where: { id: encounterId, doctorId: session.user.id },
+      select: { id: true },
+    });
+    if (!encounter) throw new Error("Not allowed to search medicines for this encounter");
+  }
+
+  const term = query.trim().slice(0, 100);
+  if (term.length < 2) return [];
+  return searchMedicineCatalog(term);
+}
+
+export async function getPrescriptionTemplates() {
+  const session = await auth();
+  if (!session?.user || !["ADMIN", "DOCTOR"].includes(session.user.role)) {
+    return [];
+  }
+  return prisma.prescriptionTemplate.findMany({
+    where: { doctorId: session.user.id },
+    include: {
+      inventoryItem: {
+        select: { id: true, name: true, genericName: true, unit: true, isActive: true },
+      },
+    },
+    orderBy: { name: "asc" },
+  });
+}
+
+export async function savePrescriptionTemplate(
+  raw: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const session = await auth();
+  if (!session?.user || !["ADMIN", "DOCTOR"].includes(session.user.role)) {
+    return { success: false, error: "Not allowed to save prescription templates" };
+  }
+
+  const parsed = prescriptionTemplateSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid template" };
+  }
+  const d = parsed.data;
+
+  try {
+    const item = d.inventoryItemId
+      ? await prisma.inventoryItem.findFirst({
+          where: { id: d.inventoryItemId, isActive: true },
+          select: { id: true, name: true },
+        })
+      : null;
+    if (d.inventoryItemId && !item) {
+      return {
+        success: false,
+        error: "Selected inventory medicine is no longer active. Search and select it again.",
+      };
+    }
+
+    const data = {
+      doctorId: session.user.id,
+      inventoryItemId: item?.id ?? null,
+      name: d.name,
+      medication: item?.name ?? d.medication.trim(),
+      dosage: d.dosage.trim(),
+      frequency: d.frequency.trim(),
+      duration: d.duration?.trim() || null,
+      quantity: d.quantity,
+      instructions: d.instructions?.trim() || null,
+    };
+    const template = await prisma.$transaction(async (tx) => {
+      const created = await tx.prescriptionTemplate.create({ data });
+      await tx.auditLog.create({
+        data: {
+          userId: session.user.id,
+          action: "CREATE",
+          entity: "PrescriptionTemplate",
+          entityId: created.id,
+          details: auditChange(null, data),
+        },
+      });
+      return created;
+    });
+    return { success: true, data: { id: template.id } };
+  } catch (e) {
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === "P2002"
+    ) {
+      return {
+        success: false,
+        error: "A template with this name already exists in your account.",
+      };
+    }
+    console.error(e);
+    return { success: false, error: "Failed to save prescription template" };
+  }
+}
+
+export async function deletePrescriptionTemplate(
+  templateId: string
+): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user || !["ADMIN", "DOCTOR"].includes(session.user.role)) {
+    return { success: false, error: "Not allowed to manage prescription templates" };
+  }
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const template = await tx.prescriptionTemplate.findFirst({
+        where: { id: templateId, doctorId: session.user.id },
+      });
+      if (!template) {
+        return { success: false as const, error: "Template not found" };
+      }
+      await tx.auditLog.create({
+        data: {
+          userId: session.user.id,
+          action: "DELETE",
+          entity: "PrescriptionTemplate",
+          entityId: template.id,
+          details: auditChange(template, null),
+        },
+      });
+      await tx.prescriptionTemplate.delete({ where: { id: template.id } });
+      return { success: true as const, data: null };
+    });
+    return result;
+  } catch (e) {
+    console.error(e);
+    return { success: false, error: "Failed to delete prescription template" };
+  }
+}
 
 export async function addPrescription(
   raw: unknown
@@ -31,11 +195,25 @@ export async function addPrescription(
   const d = parsed.data;
 
   try {
-    const encounter = await prisma.encounter.findUnique({
-      where: { id: d.encounterId },
-      select: { patientId: true, doctorId: true },
-    });
+    const [encounter, inventoryItem] = await Promise.all([
+      prisma.encounter.findUnique({
+        where: { id: d.encounterId },
+        select: { patientId: true, doctorId: true },
+      }),
+      d.inventoryItemId
+        ? prisma.inventoryItem.findFirst({
+            where: { id: d.inventoryItemId, isActive: true },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve(null),
+    ]);
     if (!encounter) return { success: false, error: "Encounter not found" };
+    if (d.inventoryItemId && !inventoryItem) {
+      return {
+        success: false,
+        error: "Selected inventory medicine is no longer active. Search and select it again.",
+      };
+    }
     if (encounter.patientId !== d.patientId) {
       return {
         success: false,
@@ -57,7 +235,8 @@ export async function addPrescription(
         data: {
           encounterId: d.encounterId,
           patientId: d.patientId,
-          medication: d.medication,
+          inventoryItemId: inventoryItem?.id ?? null,
+          medication: inventoryItem?.name ?? d.medication.trim(),
           dosage: d.dosage,
           frequency: d.frequency,
           duration: d.duration || null,
@@ -74,6 +253,7 @@ export async function addPrescription(
           details: auditChange(null, {
             encounterId: created.encounterId,
             patientId: created.patientId,
+            inventoryItemId: created.inventoryItemId,
             medication: created.medication,
             dosage: created.dosage,
             frequency: created.frequency,
@@ -121,6 +301,9 @@ export async function getPharmacyQueue() {
           allergies: true,
         },
       },
+      inventoryItem: {
+        select: { id: true, name: true, genericName: true, isActive: true },
+      },
       encounter: {
         select: {
           id: true,
@@ -134,7 +317,8 @@ export async function getPharmacyQueue() {
 }
 
 export async function dispensePrescription(
-  prescriptionId: string
+  prescriptionId: string,
+  inventoryItemId?: string
 ): Promise<ActionResult<{ medication: string; quantity: number }>> {
   const session = await auth();
   if (!session?.user) return { success: false, error: "Unauthorized" };
@@ -164,32 +348,38 @@ export async function dispensePrescription(
           };
         }
 
-        const medicationKey = rx.medication.trim().split(/\s+/)[0];
-        const items = await tx.inventoryItem.findMany({
-          where: {
-            isActive: true,
-            OR: [
-              { name: { startsWith: medicationKey, mode: "insensitive" } },
-              {
-                genericName: {
-                  startsWith: medicationKey,
-                  mode: "insensitive",
-                },
-              },
-            ],
-          },
-          take: 2,
-        });
-        if (items.length === 0) {
+        const linkedItem = rx.inventoryItemId
+          ? await tx.inventoryItem.findUnique({
+              where: { id: rx.inventoryItemId },
+              select: { id: true, name: true, isActive: true },
+            })
+          : null;
+        if (
+          linkedItem?.isActive &&
+          inventoryItemId &&
+          inventoryItemId !== linkedItem.id
+        ) {
           return {
             success: false as const,
-            error: `No active inventory item matches ${medicationKey}`,
+            error: "This prescription is already linked to a different inventory medicine",
           };
         }
-        if (items.length > 1) {
+        const selectedItemId =
+          linkedItem?.isActive ? linkedItem.id : inventoryItemId;
+        if (!selectedItemId) {
           return {
             success: false as const,
-            error: `Inventory match for ${medicationKey} is ambiguous; resolve the medicine name before dispensing`,
+            error: "Select the exact inventory medicine before dispensing this prescription",
+          };
+        }
+        const item = await tx.inventoryItem.findFirst({
+          where: { id: selectedItemId, isActive: true },
+          select: { id: true, name: true },
+        });
+        if (!item) {
+          return {
+            success: false as const,
+            error: "Selected inventory medicine is no longer active; choose another",
           };
         }
 
@@ -197,7 +387,7 @@ export async function dispensePrescription(
         expiryDate.setUTCHours(0, 0, 0, 0);
         const batches = await tx.inventoryBatch.findMany({
           where: {
-            itemId: items[0].id,
+            itemId: item.id,
             quantity: { gt: 0 },
             OR: [{ expiryDate: null }, { expiryDate: { gte: expiryDate } }],
           },
@@ -211,7 +401,7 @@ export async function dispensePrescription(
         if (available < quantity) {
           return {
             success: false as const,
-            error: `Insufficient unexpired stock for ${items[0].name} (need ${quantity}, have ${available})`,
+            error: `Insufficient unexpired stock for ${item.name} (need ${quantity}, have ${available})`,
           };
         }
 
@@ -245,6 +435,7 @@ export async function dispensePrescription(
         const dispensed = await tx.prescription.updateMany({
           where: { id: prescriptionId, isDispensed: false },
           data: {
+            inventoryItemId: item.id,
             isDispensed: true,
             dispensedAt,
             dispensedById: session.user.id,
@@ -262,16 +453,19 @@ export async function dispensePrescription(
             entityId: prescriptionId,
             details: {
               medication: rx.medication,
-              inventoryItemId: items[0].id,
+              inventoryItemId: item.id,
+              inventoryItemChanged: rx.inventoryItemId !== item.id,
               quantity,
               allocations,
               ...auditChange(
                 {
+                  inventoryItemId: rx.inventoryItemId,
                   isDispensed: rx.isDispensed,
                   dispensedAt: rx.dispensedAt,
                   dispensedById: rx.dispensedById,
                 },
                 {
+                  inventoryItemId: item.id,
                   isDispensed: true,
                   dispensedAt,
                   dispensedById: session.user.id,
@@ -283,7 +477,7 @@ export async function dispensePrescription(
 
         return {
           success: true as const,
-          data: { medication: rx.medication, quantity },
+          data: { medication: item.name, quantity },
         };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
@@ -363,6 +557,7 @@ export async function createInventoryItem(
         reorderLevel: d.reorderLevel ?? 10,
       },
     });
+    revalidateTag("medicine-catalog");
     revalidatePath("/pharmacy/inventory");
     return { success: true, data: { id: item.id } };
   } catch (e) {

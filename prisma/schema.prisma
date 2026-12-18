@@ -47,12 +47,13 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  appointments           Appointment[]  @relation("DoctorAppointments")
+  appointments           Appointment[]          @relation("DoctorAppointments")
   shifts                 DoctorShift[]
   encounters             Encounter[]
   auditLogs              AuditLog[]
   notifications          Notification[]
-  dispensedPrescriptions Prescription[] @relation("PrescriptionDispenser")
+  dispensedPrescriptions Prescription[]         @relation("PrescriptionDispenser")
+  prescriptionTemplates  PrescriptionTemplate[]
 
   @@index([role])
   @@index([email])
@@ -198,29 +199,54 @@ model LabOrder {
 }
 
 model Prescription {
-  id            String    @id @default(cuid())
-  encounterId   String
-  patientId     String
-  medication    String
-  dosage        String
-  frequency     String
-  duration      String?
-  quantity      Int?
-  instructions  String?
-  isDispensed   Boolean   @default(false)
-  dispensedAt   DateTime?
-  dispensedById String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  encounterId     String
+  patientId       String
+  inventoryItemId String?
+  medication      String
+  dosage          String
+  frequency       String
+  duration        String?
+  quantity        Int?
+  instructions    String?
+  isDispensed     Boolean   @default(false)
+  dispensedAt     DateTime?
+  dispensedById   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  encounter   Encounter @relation(fields: [encounterId], references: [id])
-  patient     Patient   @relation(fields: [patientId], references: [id])
-  dispensedBy User?     @relation("PrescriptionDispenser", fields: [dispensedById], references: [id])
+  encounter     Encounter      @relation(fields: [encounterId], references: [id])
+  patient       Patient        @relation(fields: [patientId], references: [id])
+  inventoryItem InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  dispensedBy   User?          @relation("PrescriptionDispenser", fields: [dispensedById], references: [id])
 
   @@index([encounterId])
   @@index([patientId])
+  @@index([inventoryItemId])
   @@index([isDispensed])
   @@index([dispensedById])
+}
+
+model PrescriptionTemplate {
+  id              String   @id @default(cuid())
+  doctorId        String
+  inventoryItemId String?
+  name            String
+  medication      String
+  dosage          String
+  frequency       String
+  duration        String?
+  quantity        Int
+  instructions    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  doctor        User           @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+
+  @@unique([doctorId, name])
+  @@index([doctorId])
+  @@index([inventoryItemId])
 }
 
 model InventoryItem {
@@ -234,7 +260,9 @@ model InventoryItem {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  batches InventoryBatch[]
+  batches               InventoryBatch[]
+  prescriptions         Prescription[]
+  prescriptionTemplates PrescriptionTemplate[]
 
   @@index([name])
   @@index([isActive])

@@ -710,6 +710,7 @@ export async function getAppointmentRequest(id: string) {
           mrn: true,
           firstName: true,
           lastName: true,
+          phone: true,
         },
       },
     },

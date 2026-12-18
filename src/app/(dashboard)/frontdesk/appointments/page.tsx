@@ -21,14 +21,15 @@ export default async function AppointmentsPage({
   const params = await searchParams;
   const [doctors, patients, appointmentRequest] = await Promise.all([
     listDoctors(),
-    searchPatients(""),
+    searchPatients("", params.patientId),
     params.requestId ? getAppointmentRequest(params.requestId) : null,
   ]);
-  const patientOptions = patients.map(({ id, mrn, firstName, lastName }) => ({
+  const patientOptions = patients.map(({ id, mrn, firstName, lastName, phone }) => ({
     id,
     mrn,
     firstName,
     lastName,
+    phone,
   }));
   if (
     appointmentRequest &&

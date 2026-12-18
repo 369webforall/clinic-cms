@@ -83,7 +83,7 @@ export async function registerPatient(
   }
 }
 
-export async function searchPatients(q: string) {
+export async function searchPatients(q: string, selectedPatientId?: string) {
   const session = await auth();
   if (
     !session?.user ||
@@ -92,26 +92,44 @@ export async function searchPatients(q: string) {
     return [];
   }
 
-  const term = q.trim();
-  if (!term) {
-    return prisma.patient.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 30,
+  const term = q.trim().slice(0, 100);
+  const patients = await prisma.patient.findMany({
+    where: term
+      ? {
+          OR: [
+            { mrn: { contains: term, mode: "insensitive" } },
+            { phone: { contains: term } },
+            { firstName: { contains: term, mode: "insensitive" } },
+            { lastName: { contains: term, mode: "insensitive" } },
+          ],
+        }
+      : undefined,
+    select: {
+      id: true,
+      mrn: true,
+      firstName: true,
+      lastName: true,
+      phone: true,
+    },
+    orderBy: term ? { lastName: "asc" } : { createdAt: "desc" },
+    take: term ? 40 : 30,
+  });
+
+  if (selectedPatientId && !patients.some((patient) => patient.id === selectedPatientId)) {
+    const selectedPatient = await prisma.patient.findUnique({
+      where: { id: selectedPatientId },
+      select: {
+        id: true,
+        mrn: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+      },
     });
+    if (selectedPatient) patients.unshift(selectedPatient);
   }
 
-  return prisma.patient.findMany({
-    where: {
-      OR: [
-        { mrn: { contains: term, mode: "insensitive" } },
-        { phone: { contains: term } },
-        { firstName: { contains: term, mode: "insensitive" } },
-        { lastName: { contains: term, mode: "insensitive" } },
-      ],
-    },
-    orderBy: { lastName: "asc" },
-    take: 40,
-  });
+  return patients;
 }
 
 function doctorPatientSearchWhere(term: string, doctorId: string) {

@@ -10,17 +10,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { PatientPicker, type PatientOption } from "@/components/frontdesk/patient-picker";
 import { Loader2 } from "lucide-react";
 
 type Doctor = { id: string; firstName: string; lastName: string; specialty: string | null };
-type PatientOpt = { id: string; mrn: string; firstName: string; lastName: string };
 
 export function WalkInForm({
   doctors,
   patients,
 }: {
   doctors: Doctor[];
-  patients: PatientOpt[];
+  patients: PatientOption[];
 }) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
@@ -29,10 +29,13 @@ export function WalkInForm({
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { isSubmitting },
   } = useForm<WalkInInput>({
     resolver: zodResolver(walkInSchema),
   });
+  const selectedPatientId = watch("patientId");
 
   async function onSubmit(data: WalkInInput) {
     setError(null);
@@ -60,15 +63,13 @@ export function WalkInForm({
         </div>
       )}
       <div>
-        <Label>Patient *</Label>
-        <Select className="mt-1.5" {...register("patientId")}>
-          <option value="">Select…</option>
-          {patients.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.firstName} {p.lastName} ({p.mrn})
-            </option>
-          ))}
-        </Select>
+        <PatientPicker
+          patients={patients}
+          value={selectedPatientId}
+          onChange={(patientId) =>
+            setValue("patientId", patientId, { shouldValidate: true })
+          }
+        />
       </div>
       <div>
         <Label>Doctor *</Label>

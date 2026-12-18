@@ -10,14 +10,15 @@ import {
   getAvailableAppointmentSlots,
 } from "@/server/actions/appointments";
 import { sendAppointmentConfirmation } from "@/server/actions/reminders";
+import { getClinicWeekday } from "@/lib/appointments/schedule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { PatientPicker, type PatientOption } from "@/components/frontdesk/patient-picker";
 import { Loader2 } from "lucide-react";
 
 type Doctor = { id: string; firstName: string; lastName: string; specialty: string | null };
-type PatientOpt = { id: string; mrn: string; firstName: string; lastName: string };
 
 export function AppointmentForm({
   doctors,
@@ -29,7 +30,7 @@ export function AppointmentForm({
   initialDateKey,
 }: {
   doctors: Doctor[];
-  patients: PatientOpt[];
+  patients: PatientOption[];
   defaultPatientId?: string;
   requestId?: string;
   defaultReason?: string;
@@ -59,6 +60,8 @@ export function AppointmentForm({
     },
   });
   const selectedDoctorId = watch("doctorId");
+  const selectedPatientId = watch("patientId");
+  const clinicClosed = getClinicWeekday(dateKey) === 6;
 
   useEffect(() => {
     setSelectedSlot("");
@@ -148,15 +151,13 @@ export function AppointmentForm({
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label>Patient *</Label>
-          <Select className="mt-1.5" {...register("patientId")}>
-            <option value="">Select…</option>
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.firstName} {p.lastName} ({p.mrn})
-              </option>
-            ))}
-          </Select>
+          <PatientPicker
+            patients={patients}
+            value={selectedPatientId}
+            onChange={(patientId) =>
+              setValue("patientId", patientId, { shouldValidate: true })
+            }
+          />
         </div>
         <div>
           <Label>Doctor *</Label>
@@ -178,6 +179,11 @@ export function AppointmentForm({
             onChange={(event) => setDateKey(event.target.value)}
             className="mt-1.5"
           />
+          {clinicClosed && (
+            <p role="status" className="mt-1 text-xs text-amber-700">
+              The clinic is closed on Saturdays. Choose a Sunday–Friday date.
+            </p>
+          )}
         </div>
         <div>
           <Label>Available appointment time *</Label>
@@ -196,6 +202,8 @@ export function AppointmentForm({
             <option value="">
               {loadingSlots
                 ? "Loading slots…"
+                : clinicClosed
+                  ? "Clinic closed Saturday"
                 : availableSlots.length
                   ? "Select a time…"
                   : "No available slots"}

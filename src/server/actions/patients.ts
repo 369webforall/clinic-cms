@@ -4,7 +4,8 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
-import { patientSchema } from "@/lib/validations/patient";
+import { auditChange } from "@/lib/audit";
+import { patientSchema, type PatientInput } from "@/lib/validations/patient";
 
 export type ActionResult<T = unknown> =
   | { success: true; data: T }
@@ -27,6 +28,26 @@ function splitList(s?: string) {
     .filter(Boolean);
 }
 
+function patientDataFromInput(d: PatientInput) {
+  return {
+    firstName: d.firstName.trim(),
+    lastName: d.lastName.trim(),
+    phone: d.phone.trim(),
+    email: d.email || null,
+    dateOfBirth: d.dateOfBirth ? new Date(d.dateOfBirth) : null,
+    gender: d.gender || null,
+    address: d.address || null,
+    bloodGroup: d.bloodGroup || null,
+    allergies: splitList(d.allergies),
+    chronicConditions: splitList(d.chronicConditions),
+    emergencyName: d.emergencyName || null,
+    emergencyPhone: d.emergencyPhone || null,
+    insuranceProvider: d.insuranceProvider || null,
+    insuranceNumber: d.insuranceNumber || null,
+    notes: d.notes || null,
+  };
+}
+
 export async function registerPatient(
   raw: unknown
 ): Promise<ActionResult<{ id: string; mrn: string }>> {
@@ -47,21 +68,7 @@ export async function registerPatient(
     const patient = await prisma.patient.create({
       data: {
         mrn,
-        firstName: d.firstName.trim(),
-        lastName: d.lastName.trim(),
-        phone: d.phone.trim(),
-        email: d.email || null,
-        dateOfBirth: d.dateOfBirth ? new Date(d.dateOfBirth) : null,
-        gender: d.gender || null,
-        address: d.address || null,
-        bloodGroup: d.bloodGroup || null,
-        allergies: splitList(d.allergies),
-        chronicConditions: splitList(d.chronicConditions),
-        emergencyName: d.emergencyName || null,
-        emergencyPhone: d.emergencyPhone || null,
-        insuranceProvider: d.insuranceProvider || null,
-        insuranceNumber: d.insuranceNumber || null,
-        notes: d.notes || null,
+        ...patientDataFromInput(d),
       },
     });
 
@@ -80,6 +87,85 @@ export async function registerPatient(
   } catch (e) {
     console.error(e);
     return { success: false, error: "Failed to register patient" };
+  }
+}
+
+export async function updatePatient(
+  id: string,
+  raw: unknown,
+  expectedUpdatedAt: string
+): Promise<ActionResult<{ id: string; mrn: string }>> {
+  const session = await auth();
+  if (!session?.user) return { success: false, error: "Unauthorized" };
+  if (!["ADMIN", "FRONTDESK", "NURSE"].includes(session.user.role)) {
+    return { success: false, error: "Not allowed" };
+  }
+
+  const parsed = patientSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid data" };
+  }
+  const expectedDate = new Date(expectedUpdatedAt);
+  if (!Number.isFinite(expectedDate.getTime())) {
+    return { success: false, error: "Patient data is out of date. Reload and try again." };
+  }
+
+  const data = patientDataFromInput(parsed.data);
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const current = await tx.patient.findUnique({ where: { id } });
+      if (!current) {
+        return { success: false as const, error: "Patient not found" };
+      }
+
+      const updated = await tx.patient.updateMany({
+        where: { id, updatedAt: expectedDate },
+        data,
+      });
+      if (updated.count !== 1) {
+        return {
+          success: false as const,
+          error: "Patient data changed while you were editing. Reload and try again.",
+        };
+      }
+
+      const before = {
+        firstName: current.firstName,
+        lastName: current.lastName,
+        phone: current.phone,
+        email: current.email,
+        dateOfBirth: current.dateOfBirth,
+        gender: current.gender,
+        address: current.address,
+        bloodGroup: current.bloodGroup,
+        allergies: current.allergies,
+        chronicConditions: current.chronicConditions,
+        emergencyName: current.emergencyName,
+        emergencyPhone: current.emergencyPhone,
+        insuranceProvider: current.insuranceProvider,
+        insuranceNumber: current.insuranceNumber,
+        notes: current.notes,
+      };
+      await tx.auditLog.create({
+        data: {
+          userId: session.user.id,
+          action: "UPDATE",
+          entity: "Patient",
+          entityId: id,
+          details: auditChange(before, data),
+        },
+      });
+
+      return { success: true as const, data: { id, mrn: current.mrn } };
+    });
+
+    if (!result.success) return result;
+    revalidatePath("/frontdesk");
+    revalidatePath(`/frontdesk/patients/${id}`);
+    return result;
+  } catch (e) {
+    console.error(e);
+    return { success: false, error: "Failed to update patient" };
   }
 }
 

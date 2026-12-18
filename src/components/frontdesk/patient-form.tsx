@@ -5,14 +5,20 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { patientSchema, type PatientInput } from "@/lib/validations/patient";
-import { registerPatient } from "@/server/actions/patients";
+import { registerPatient, updatePatient } from "@/server/actions/patients";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 
-export function PatientForm() {
+type ExistingPatient = PatientInput & {
+  id: string;
+  mrn: string;
+  updatedAt: string;
+};
+
+export function PatientForm({ patient }: { patient?: ExistingPatient }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const {
@@ -21,18 +27,38 @@ export function PatientForm() {
     formState: { isSubmitting, errors },
   } = useForm<PatientInput>({
     resolver: zodResolver(patientSchema),
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      phone: "",
-      allergies: "",
-      chronicConditions: "",
-    },
+    defaultValues: patient
+      ? {
+          firstName: patient.firstName,
+          lastName: patient.lastName,
+          phone: patient.phone ?? "",
+          email: patient.email ?? "",
+          dateOfBirth: patient.dateOfBirth ?? "",
+          gender: patient.gender ?? "",
+          address: patient.address ?? "",
+          bloodGroup: patient.bloodGroup ?? "",
+          allergies: patient.allergies ?? "",
+          chronicConditions: patient.chronicConditions ?? "",
+          emergencyName: patient.emergencyName ?? "",
+          emergencyPhone: patient.emergencyPhone ?? "",
+          insuranceProvider: patient.insuranceProvider ?? "",
+          insuranceNumber: patient.insuranceNumber ?? "",
+          notes: patient.notes ?? "",
+        }
+      : {
+          firstName: "",
+          lastName: "",
+          phone: "",
+          allergies: "",
+          chronicConditions: "",
+        },
   });
 
   async function onSubmit(data: PatientInput) {
     setError(null);
-    const result = await registerPatient(data);
+    const result = patient
+      ? await updatePatient(patient.id, data, patient.updatedAt)
+      : await registerPatient(data);
     if (!result.success) {
       setError(result.error);
       return;
@@ -143,7 +169,7 @@ export function PatientForm() {
 
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        Register patient
+        {patient ? "Save changes" : "Register patient"}
       </Button>
     </form>
   );

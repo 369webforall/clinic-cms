@@ -5,7 +5,7 @@ import { getPatientById } from "@/server/actions/patients";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CalendarPlus } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Pencil } from "lucide-react";
 
 export default async function PatientDetailPage({
   params,
@@ -38,12 +38,20 @@ export default async function PatientDetailPage({
           </h1>
           <p className="font-mono text-sm text-slate-500">{patient.mrn}</p>
         </div>
-        <Link href={`/frontdesk/appointments?patientId=${patient.id}`}>
-          <Button size="sm">
-            <CalendarPlus className="h-4 w-4" />
-            Book appointment
-          </Button>
-        </Link>
+        <div className="flex gap-2">
+          <Link href={`/frontdesk/patients/${patient.id}/edit`}>
+            <Button size="sm" variant="outline">
+              <Pencil className="h-4 w-4" />
+              Edit patient
+            </Button>
+          </Link>
+          <Link href={`/frontdesk/appointments?patientId=${patient.id}`}>
+            <Button size="sm">
+              <CalendarPlus className="h-4 w-4" />
+              Book appointment
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
